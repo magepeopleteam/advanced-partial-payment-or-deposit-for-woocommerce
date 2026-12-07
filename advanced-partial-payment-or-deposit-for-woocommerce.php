@@ -136,12 +136,19 @@ function apd_init() {
 	require_once APD_PLUGIN_DIR . 'includes/class-apd-order.php';
 	require_once APD_PLUGIN_DIR . 'includes/class-apd-emails.php';
 
+	// Keeps a deposit order's payable total when WooCommerce recalculates the order. This
+	// has to run on every request, not only in wp-admin: the Store API pay-for-order route
+	// (POST /wc/store/v1/checkout/<id>, used by Apple Pay / Google Pay on the order-pay
+	// page) recalculates the order before the gateway charges it, which put the total back
+	// to the full order value and charged that instead of the deposit or balance amount.
+	require_once APD_PLUGIN_DIR . 'admin/class-apd-admin-order-deposit.php';
+	new APD_Admin_Order_Deposit();
+
 	// Admin
 	if ( is_admin() ) {
 		require_once APD_PLUGIN_DIR . 'admin/class-apd-admin.php';
 		require_once APD_PLUGIN_DIR . 'admin/class-apd-admin-settings.php';
 		require_once APD_PLUGIN_DIR . 'admin/class-apd-admin-order.php';
-		require_once APD_PLUGIN_DIR . 'admin/class-apd-admin-order-deposit.php';
 		require_once APD_PLUGIN_DIR . 'admin/class-apd-product-meta.php';
 		require_once APD_PLUGIN_DIR . 'admin/class-apd-category-meta.php';
 		require_once APD_PLUGIN_DIR . 'admin/class-apd-migration.php';
@@ -150,7 +157,6 @@ function apd_init() {
 		new APD_Admin();
 		new APD_Admin_Settings();
 		new APD_Admin_Order();
-		new APD_Admin_Order_Deposit();
 		new APD_Product_Meta();
 		new APD_Category_Meta();
 		new APD_Migration();
