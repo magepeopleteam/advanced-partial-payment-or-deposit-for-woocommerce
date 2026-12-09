@@ -59,19 +59,35 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</div>
 	<div class="apd-card-body">
 		<?php
-		$products_with_deposit = get_posts(
-			array(
-				'post_type'   => 'product',
-				'numberposts' => 20,
-				'meta_query'  => array(
-					array(
-						'key'     => '_apd_enable_deposit',
-						'value'   => 'yes',
-						'compare' => '=',
-					),
-				),
+		global $wpdb;
+		$product_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT p.ID
+				FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id
+				WHERE pm.meta_key = %s
+					AND pm.meta_value = %s
+					AND p.post_type = %s
+					AND p.post_status NOT IN ('trash', 'auto-draft')
+				ORDER BY p.ID DESC
+				LIMIT 20",
+				'_apd_enable_deposit',
+				'yes',
+				'product'
 			)
 		);
+
+		$products_with_deposit = ! empty( $product_ids )
+			? get_posts(
+				array(
+					'post_type'   => 'product',
+					'post_status' => 'any',
+					'post__in'    => array_map( 'absint', $product_ids ),
+					'orderby'     => 'post__in',
+					'numberposts' => 20,
+				)
+			)
+			: array();
 
 		if ( ! empty( $products_with_deposit ) ) :
 			?>
@@ -88,7 +104,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php
 				foreach ( $products_with_deposit as $product_post ) :
 					$deposit_type = get_post_meta( $product_post->ID, '_apd_deposit_type', true );
+					$deposit_type = is_scalar( $deposit_type ) ? (string) $deposit_type : '';
 					$value        = get_post_meta( $product_post->ID, '_apd_deposit_value', true );
+					$value        = is_scalar( $value ) ? (string) $value : '';
 					?>
 				<tr>
 					<td><strong><?php echo esc_html( $product_post->post_title ); ?></strong></td>

@@ -130,10 +130,10 @@ class APD_Emails {
 		$defaults = self::get_email_template_defaults();
 		$settings = get_option( 'apd_settings', array() );
 		$default  = $defaults[ $template_id ] ?? array();
-		$subject  = $settings[ 'email_' . $template_id . '_subject' ] ?? '';
-		$heading  = $settings[ 'email_' . $template_id . '_heading' ] ?? '';
-		$body     = $settings[ 'email_' . $template_id . '_body' ] ?? '';
-		$button   = $settings[ 'email_' . $template_id . '_button_label' ] ?? '';
+		$subject  = is_string( $settings[ 'email_' . $template_id . '_subject' ] ?? null ) ? $settings[ 'email_' . $template_id . '_subject' ] : '';
+		$heading  = is_string( $settings[ 'email_' . $template_id . '_heading' ] ?? null ) ? $settings[ 'email_' . $template_id . '_heading' ] : '';
+		$body     = is_string( $settings[ 'email_' . $template_id . '_body' ] ?? null ) ? $settings[ 'email_' . $template_id . '_body' ] : '';
+		$button   = is_string( $settings[ 'email_' . $template_id . '_button_label' ] ?? null ) ? $settings[ 'email_' . $template_id . '_button_label' ] : '';
 
 		return array(
 			'title'        => $default['title'] ?? '',

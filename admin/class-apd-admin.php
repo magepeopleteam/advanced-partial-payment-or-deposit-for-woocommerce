@@ -34,18 +34,21 @@ class APD_Admin {
 	public function enqueue_assets( $hook ) {
 		// Dashboard page
 		if ( 'toplevel_page_apd-deposits' === $hook ) {
+			$css_ver = APD_VERSION . '.' . (int) filemtime( APD_PLUGIN_DIR . 'admin/css/apd-admin.css' );
+			$js_ver  = APD_VERSION . '.' . (int) filemtime( APD_PLUGIN_DIR . 'admin/js/apd-admin.js' );
+
 			wp_enqueue_style(
 				'apd-admin',
 				APD_PLUGIN_URL . 'admin/css/apd-admin.css',
 				array(),
-				APD_VERSION
+				$css_ver
 			);
 			wp_enqueue_script(
 				'apd-admin',
 				APD_PLUGIN_URL . 'admin/js/apd-admin.js',
 				array( 'jquery', 'wp-util', 'wp-i18n' ),
-				APD_VERSION,
-				true
+				$js_ver,
+				false
 			);
 			$this->localize_admin_script( 'apd-admin' );
 			wp_add_inline_style( 'apd-admin', $this->get_notice_visibility_css() );

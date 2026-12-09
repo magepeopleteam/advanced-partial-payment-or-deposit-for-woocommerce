@@ -9,6 +9,19 @@ $product_cats = get_terms(
 		'hide_empty' => false,
 	)
 );
+if ( is_wp_error( $product_cats ) || ! is_array( $product_cats ) ) {
+	$product_cats = array();
+}
+
+global $wpdb;
+$rule_term_ids    = $wpdb->get_col(
+	$wpdb->prepare(
+		"SELECT DISTINCT term_id FROM {$wpdb->termmeta} WHERE meta_key IN (%s, %s)",
+		'_apd_enable_deposit',
+		'_apd_deposit_type'
+	)
+);
+$rule_term_lookup = array_flip( array_map( 'intval', (array) $rule_term_ids ) );
 ?>
 <div class="apd-tab-header">
 	<h2><?php esc_html_e( 'Category Deposit Rules', 'advanced-partial-payment-or-deposit-for-woocommerce' ); ?></h2>
@@ -77,9 +90,15 @@ $product_cats = get_terms(
 				<?php
 				$has_rules = false;
 				foreach ( $product_cats as $category ) :
+					if ( ! isset( $rule_term_lookup[ (int) $category->term_id ] ) ) {
+						continue;
+					}
 					$enabled      = get_term_meta( $category->term_id, '_apd_enable_deposit', true );
+					$enabled      = is_scalar( $enabled ) ? (string) $enabled : '';
 					$deposit_type = get_term_meta( $category->term_id, '_apd_deposit_type', true );
+					$deposit_type = is_scalar( $deposit_type ) ? (string) $deposit_type : '';
 					$value        = get_term_meta( $category->term_id, '_apd_deposit_value', true );
+					$value        = is_scalar( $value ) ? (string) $value : '';
 
 					if ( empty( $enabled ) && empty( $deposit_type ) ) {
 						continue;

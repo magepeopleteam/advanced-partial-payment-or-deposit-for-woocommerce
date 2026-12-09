@@ -99,7 +99,26 @@ $tabs = APD_Admin::get_tabs();
 							// Allow pro addon to override tab files
 							$tab_file = apply_filters( 'apd_tab_file_' . $tab_id, $tab_file );
 							if ( file_exists( $tab_file ) ) {
-								include $tab_file;
+								try {
+									include $tab_file;
+								} catch ( \Throwable $e ) {
+									?>
+									<div class="notice notice-error inline apd-admin-notice">
+										<p>
+											<?php
+											echo esc_html(
+												sprintf(
+													/* translators: 1: tab label, 2: error message. */
+													__( 'Failed to render %1$s tab: %2$s', 'advanced-partial-payment-or-deposit-for-woocommerce' ),
+													$tab['label'],
+													$e->getMessage()
+												)
+											);
+											?>
+										</p>
+									</div>
+									<?php
+								}
 							}
 						}
 						?>

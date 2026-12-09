@@ -11,6 +11,13 @@ class APD_Migration {
 	 */
 	const PLAN_REPAIR_OPTION = 'apd_plan_import_repair';
 
+	/**
+	 * Memoized check for legacy MEPP data during a single request.
+	 *
+	 * @var bool|null
+	 */
+	private $has_old_data = null;
+
 	public function __construct() {
 		add_action( 'admin_notices', array( $this, 'show_migration_notice' ) );
 		add_action( 'admin_notices', array( $this, 'show_plan_repair_notice' ) );
@@ -51,20 +58,40 @@ class APD_Migration {
 	}
 
 	private function has_old_data_to_migrate() {
+		if ( null !== $this->has_old_data ) {
+			return $this->has_old_data;
+		}
+
+		$cached = get_transient( 'apd_has_legacy_mepp_data' );
+		if ( 'no' === $cached ) {
+			$this->has_old_data = false;
+			return false;
+		}
+		if ( 'yes' === $cached ) {
+			$this->has_old_data = true;
+			return true;
+		}
+
 		global $wpdb;
 
 		// Check options table
 		$has_options = $wpdb->get_var( $wpdb->prepare( "SELECT option_id FROM {$wpdb->options} WHERE option_name LIKE %s LIMIT 1", 'mepp\_%' ) );
 		if ( $has_options ) {
+			$this->has_old_data = true;
+			set_transient( 'apd_has_legacy_mepp_data', 'yes', DAY_IN_SECONDS );
 			return true;
 		}
 
 		// Check postmeta table
 		$has_meta = $wpdb->get_var( $wpdb->prepare( "SELECT meta_id FROM {$wpdb->postmeta} WHERE meta_key LIKE %s LIMIT 1", '\_mepp\_%' ) );
 		if ( $has_meta ) {
+			$this->has_old_data = true;
+			set_transient( 'apd_has_legacy_mepp_data', 'yes', DAY_IN_SECONDS );
 			return true;
 		}
 
+		$this->has_old_data = false;
+		set_transient( 'apd_has_legacy_mepp_data', 'no', DAY_IN_SECONDS );
 		return false;
 	}
 
@@ -240,6 +267,7 @@ class APD_Migration {
 					);
 				} else {
 					update_option( 'apd_migration_from_mepp_done', 'yes' );
+					delete_transient( 'apd_has_legacy_mepp_data' );
 					wp_send_json_success(
 						array(
 							'message'     => __( 'All data migrated successfully.', 'advanced-partial-payment-or-deposit-for-woocommerce' ),

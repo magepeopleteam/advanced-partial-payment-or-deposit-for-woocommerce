@@ -17,49 +17,88 @@
     };
 
     var APD_Admin = {
+        tabsBound: false,
+
         init: function () {
             this.bindTabNavigation();
-            this.bindSettingsForms();
-            this.bindCategoryForm();
-            this.bindDeleteCategoryRule();
-            this.bindManualPayment();
-            this.bindOrderDeposit();
-            this.bindDepositTypeSuffix();
-            this.bindProductDepositSummary();
+            this.restoreTabFromUrl();
+            this.safeInit('bindSettingsForms');
+            this.safeInit('bindCategoryForm');
+            this.safeInit('bindDeleteCategoryRule');
+            this.safeInit('bindManualPayment');
+            this.safeInit('bindOrderDeposit');
+            this.safeInit('bindDepositTypeSuffix');
+            this.safeInit('bindProductDepositSummary');
+        },
+
+        safeInit: function (methodName) {
+            try {
+                if (typeof this[methodName] === 'function') {
+                    this[methodName]();
+                }
+            } catch (err) {
+                if (window.console && window.console.error) {
+                    window.console.error('APD_Admin.' + methodName + ' error:', err);
+                }
+            }
         },
 
         // =============================================
         // Tab Navigation
         // =============================================
         bindTabNavigation: function () {
+            if (this.tabsBound) {
+                return;
+            }
+            this.tabsBound = true;
+
             $(document).on('click', '.apd-nav-item', function (e) {
                 e.preventDefault();
-                var tab = $(this).data('tab');
+                var tab = $(this).attr('data-tab') || $(this).data('tab');
+                if (!tab) {
+                    return;
+                }
+
+                tab = String(tab);
 
                 // Update nav
                 $('.apd-nav-item').removeClass('active');
                 $(this).addClass('active');
 
-                // Update content
+                // Update content using safe ID lookup
                 $('.apd-tab-content').removeClass('active');
-                $('#apd-tab-' + tab).addClass('active');
+                var panel = document.getElementById('apd-tab-' + tab);
+                if (panel) {
+                    $(panel).addClass('active');
+                }
 
                 // Save state
                 if (window.history && window.history.replaceState) {
-                    var url = new URL(window.location);
-                    url.searchParams.set('tab', tab);
-                    window.history.replaceState({}, '', url);
+                    try {
+                        var url = new URL(window.location.href);
+                        url.searchParams.set('tab', tab);
+                        window.history.replaceState({}, '', url.toString());
+                    } catch (err) {
+                        // Ignore history errors on restricted origins.
+                    }
                 }
             });
+        },
 
-            // Restore tab from URL
-            var urlParams = new URLSearchParams(window.location.search);
-            var tabParam = urlParams.get('tab');
-            if (tabParam) {
-                var $tab = $('.apd-nav-item[data-tab="' + tabParam + '"]');
-                if ($tab.length) {
-                    $tab.trigger('click');
+        restoreTabFromUrl: function () {
+            try {
+                var urlParams = new URLSearchParams(window.location.search);
+                var tabParam = urlParams.get('tab');
+                if (tabParam) {
+                    var $tab = $('.apd-nav-item').filter(function () {
+                        return String($(this).attr('data-tab') || '') === tabParam;
+                    });
+                    if ($tab.length) {
+                        $tab.first().trigger('click');
+                    }
                 }
+            } catch (err) {
+                // Ignore URLSearchParams errors.
             }
         },
 
@@ -989,6 +1028,9 @@
             }, 3500);
         },
     };
+
+    window.APD_Admin = APD_Admin;
+    APD_Admin.bindTabNavigation();
 
     $(document).ready(function () {
         APD_Admin.init();
